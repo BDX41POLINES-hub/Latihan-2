@@ -7,20 +7,25 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <style>
     :root {
-      --bg: #fff6f7;
+      --bg: #f4f8fe;
       --surface: #ffffff;
       --navy: #18233a;
       --muted: #7a8599;
-      --line: #f0e2e5;
-      --blue: #e60026;
-      --cyan: #ff5b73;
+      --line: #e2eaf4;
+      --blue: #1769d2;
+      --cyan: #38a6f5;
+      --blue-soft: #eaf3ff;
+      --blue-border: #cfe0f6;
+      --blue-hover: #1156b2;
       --green: #35b77a;
       --orange: #f4a74e;
-      --red: #eb6a6a;
-      --shadow: 0 8px 24px rgba(79, 24, 34, .08);
+      --red: #dc3545;
+      --shadow: 0 8px 24px rgba(30, 75, 130, .08);
     }
 
     * { box-sizing: border-box; }
+
+    :focus-visible { outline: 3px solid rgba(23, 105, 210, .35); outline-offset: 2px; }
 
     body {
       margin: 0;
@@ -44,18 +49,18 @@
       place-items: center;
       padding: 24px;
       background:
-        radial-gradient(circle at 12% 18%, rgba(230, 0, 38, .11), transparent 28%),
-        radial-gradient(circle at 88% 82%, rgba(255, 91, 115, .12), transparent 30%),
+        radial-gradient(circle at 12% 18%, rgba(23, 105, 210, .11), transparent 28%),
+        radial-gradient(circle at 88% 82%, rgba(56, 166, 245, .12), transparent 30%),
         var(--bg);
     }
 
     .login-card {
       width: min(440px, 100%);
       padding: 32px;
-      border: 1px solid rgba(230, 0, 38, .08);
+      border: 1px solid rgba(23, 105, 210, .1);
       border-radius: 18px;
       background: var(--surface);
-      box-shadow: 0 20px 60px rgba(109, 20, 38, .12);
+      box-shadow: 0 20px 60px rgba(30, 75, 130, .12);
     }
 
     .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; }
@@ -117,11 +122,13 @@
       text-decoration: none;
       font-size: 13px;
       font-weight: 700;
+      transition: color .18s ease, background-color .18s ease, transform .18s ease;
     }
 
+    .nav a:hover { color: var(--blue); background: var(--blue-soft); transform: translateX(2px); }
     .nav a.active {
       color: var(--blue);
-      background: #fff0f2;
+      background: var(--blue-soft);
     }
 
     .nav svg {
@@ -147,7 +154,7 @@
       place-items: center;
       border-radius: 50%;
       color: #fff;
-      background: linear-gradient(135deg, #e60026, #ff5b73);
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
       font-size: 12px;
       font-weight: 800;
     }
@@ -206,7 +213,7 @@
       width: min(430px, 100%);
       margin: 0 auto;
       grid-template-columns: 68px minmax(0, 1fr);
-      box-shadow: 0 0 0 1px var(--line), 0 12px 40px rgba(79, 24, 34, .1);
+      box-shadow: 0 0 0 1px var(--line), 0 12px 40px rgba(30, 75, 130, .1);
     }
 
     .phone-preview .sidebar { padding: 20px 10px; }
@@ -257,7 +264,7 @@
       font: inherit;
       font-size: 11px;
     }
-    .field input:focus, .field select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #fff0f2; }
+    .field input:focus, .field select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
     .field input[type="file"] { padding: 7px; }
     .form-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
     .form-note { margin: 0; color: var(--muted); font-size: 10px; }
@@ -278,7 +285,7 @@
     .location-button {
       min-height: 38px;
       padding: 0 11px;
-      border: 1px solid #ffd5dc;
+      border: 1px solid var(--blue-border);
       border-radius: 7px;
       color: var(--blue);
       background: #fff;
@@ -316,11 +323,15 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .primary-button:hover { background: #bf001f; }
+    .primary-button:hover {
+      background: var(--blue-hover);
+      box-shadow: 0 5px 14px rgba(23, 105, 210, .2);
+      transform: translateY(-1px);
+    }
     .logout-button {
       height: 36px;
       padding: 0 13px;
-      border: 1px solid #ffd5dc;
+      border: 1px solid var(--blue-border);
       border-radius: 8px;
       color: var(--blue);
       background: #fff;
@@ -329,7 +340,15 @@
       font-weight: 700;
       cursor: pointer;
     }
-    .logout-button:hover { background: #fff0f2; }
+    .logout-button:hover { background: var(--blue-soft); border-color: var(--blue); }
+    .location-button:hover,
+    .remove-photo-button:hover { color: var(--blue-hover); border-color: var(--blue); background: var(--blue-soft); }
+    .device-toggle button:not([aria-pressed="true"]):hover { color: var(--blue); background: var(--blue-soft); }
+    button { transition: color .18s ease, background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+    button:active { transform: scale(.98); }
+    input, select { transition: border-color .18s ease, box-shadow .18s ease; }
+    article.card { transition: transform .18s ease, box-shadow .18s ease; }
+    article.card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(30, 75, 130, .12); }
     .table-wrap { overflow-x: auto; }
     .empty-row td { padding: 22px 8px; color: var(--muted); text-align: center; }
 
@@ -367,8 +386,8 @@
     }
 
     .metric-icon svg { width: 15px; height: 15px; }
-    .blue-bg { color: var(--blue); background: #fff0f2; }
-    .cyan-bg { color: #ed4960; background: #fff1f3; }
+    .blue-bg { color: var(--blue); background: var(--blue-soft); }
+    .cyan-bg { color: var(--cyan); background: #eef8ff; }
     .green-bg { color: var(--green); background: #eaf8f1; }
     .orange-bg { color: var(--orange); background: #fff4e7; }
 
@@ -542,6 +561,15 @@
       .gauge { margin: 0 auto; }
       .map-canvas { height: 55vh; min-height: 340px; }
       .map-toolbar { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+      }
     }
   </style>
 </head>
