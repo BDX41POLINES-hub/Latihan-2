@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trafo Monitor - Dashboard Pengukuran</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      --bg: #fff6f7;
+      --surface: #ffffff;
+      --navy: #18233a;
+      --muted: #7a8599;
+      --line: #f0e2e5;
+      --blue: #e60026;
+      --cyan: #ff5b73;
+      --green: #35b77a;
+      --orange: #f4a74e;
+      --red: #eb6a6a;
+      --shadow: 0 8px 24px rgba(79, 24, 34, .08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: var(--navy);
+      background: var(--bg);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    .app[hidden] { display: none; }
+    .login-screen[hidden] { display: none; }
+    .login-screen {
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(230, 0, 38, .11), transparent 28%),
+        radial-gradient(circle at 88% 82%, rgba(255, 91, 115, .12), transparent 30%),
+        var(--bg);
+    }
+
+    .login-card {
+      width: min(440px, 100%);
+      padding: 32px;
+      border: 1px solid rgba(230, 0, 38, .08);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: 0 20px 60px rgba(109, 20, 38, .12);
+    }
+
+    .login-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; }
+    .login-logo-block { display: grid; justify-items: center; gap: 3px; }
+    .login-logo-block img { width: 72px; height: auto; }
+    .login-logo-block span { color: var(--blue); font-size: 7px; font-weight: 800; letter-spacing: .3px; }
+    .login-brand strong { font-size: 15px; }
+    .login-eyebrow { margin: 0 0 8px; color: var(--blue); font-size: 10px; font-weight: 800; letter-spacing: 1.1px; }
+    .login-card h1 { margin: 0 0 8px; font-size: 25px; }
+    .login-description { margin: 0 0 22px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .login-form { display: grid; gap: 14px; }
+    .login-button { width: 100%; margin-top: 3px; }
+    .login-error { margin: 0; color: var(--red); font-size: 11px; font-weight: 700; }
+    .login-error[hidden] { display: none; }
+    .login-disclaimer { margin: 18px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 20px 18px;
+      background: #fff;
+      border-right: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin: 0 8px 34px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -.3px;
+    }
+
+    .brand-mark { display: flex; flex: 0 0 68px; flex-direction: column; align-items: center; gap: 3px; }
+    .brand-logo { width: 56px; height: auto; }
+    .brand-location { color: var(--blue); font-size: 7px; font-weight: 800; letter-spacing: .2px; white-space: nowrap; }
+
+    .nav-label {
+      margin: 0 12px 10px;
+      color: #abb4c4;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+    }
+
+    .nav { display: grid; gap: 5px; }
+
+    .nav a {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 9px;
+      color: #8791a3;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .nav a.active {
+      color: var(--blue);
+      background: #fff0f2;
+    }
+
+    .nav svg {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+    }
+
+    .sidebar-bottom { position: absolute; bottom: 18px; left: 20px; right: 20px; }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 8px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      background: linear-gradient(135deg, #e60026, #ff5b73);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .profile strong { display: block; font-size: 12px; }
+    .profile span { color: var(--muted); font-size: 10px; }
+
+    main { min-width: 0; padding: 26px 30px 38px; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      margin: 0 0 5px;
+      font-size: 24px;
+      letter-spacing: -.5px;
+    }
+
+    .topbar p { margin: 0; color: var(--muted); font-size: 12px; }
+
+    .actions { display: flex; align-items: center; gap: 9px; }
+
+    .device-toggle {
+      display: flex;
+      gap: 3px;
+      padding: 3px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .device-toggle button {
+      min-width: 39px;
+      height: 28px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 5px;
+      color: var(--muted);
+      background: transparent;
+      font: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .device-toggle button[aria-pressed="true"] {
+      color: #fff;
+      background: var(--blue);
+    }
+
+    .app.phone-preview {
+      width: min(430px, 100%);
+      margin: 0 auto;
+      grid-template-columns: 68px minmax(0, 1fr);
+      box-shadow: 0 0 0 1px var(--line), 0 12px 40px rgba(79, 24, 34, .1);
+    }
+
+    .phone-preview .sidebar { padding: 20px 10px; }
+    .phone-preview .brand { justify-content: center; margin: 0 0 28px; }
+    .phone-preview .brand-name,
+    .phone-preview .brand-location,
+    .phone-preview .nav-label,
+    .phone-preview .nav a span,
+    .phone-preview .profile div { display: none; }
+    .phone-preview .brand-logo { width: 42px; }
+    .phone-preview .nav a { justify-content: center; padding: 0; }
+    .phone-preview .profile { justify-content: center; padding: 12px 0 0; }
+    .phone-preview main { padding: 20px 16px; }
+    .phone-preview .topbar { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+    .phone-preview .actions { margin-left: auto; }
+    .phone-preview .cards,
+    .phone-preview .content-grid,
+    .phone-preview .bottom-grid,
+    .phone-preview .form-grid { grid-template-columns: 1fr; }
+    .phone-preview .form-footer { align-items: stretch; flex-direction: column; }
+    .phone-preview .load-content { grid-template-columns: 1fr; }
+    .phone-preview .gauge { margin: 0 auto; }
+    .phone-preview .map-toolbar { grid-template-columns: 1fr; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .main-view[hidden] { display: none; }
+    .measurement-form-card { margin-bottom: 18px; overflow: hidden; }
+    .measurement-form { padding: 18px; }
+    .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .field { display: grid; gap: 6px; }
+    .field[hidden] { display: none; }
+    .field label { color: #647087; font-size: 10px; font-weight: 700; }
+    .field input, .field select {
+      width: 100%;
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      outline: 0;
+      color: var(--navy);
+      background: #fff;
+      font: inherit;
+      font-size: 11px;
+    }
+    .field input:focus, .field select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #fff0f2; }
+    .field input[type="file"] { padding: 7px; }
+    .form-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+    .form-note { margin: 0; color: var(--muted); font-size: 10px; }
+    .photo-preview { display: flex; align-items: center; gap: 10px; }
+    .photo-preview[hidden] { display: none; }
+    .photo-preview img { width: 90px; height: 66px; object-fit: cover; border: 1px solid var(--line); border-radius: 7px; }
+    .remove-photo-button {
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      color: var(--muted);
+      background: #fff;
+      font: inherit;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .measurement-photo-thumb { width: 58px; height: 44px; object-fit: cover; border-radius: 5px; }
+    .location-button {
+      min-height: 38px;
+      padding: 0 11px;
+      border: 1px solid #ffd5dc;
+      border-radius: 7px;
+      color: var(--blue);
+      background: #fff;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .location-status { min-height: 14px; }
+    .map-notice { margin: 0 0 12px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .map-canvas { z-index: 0; width: 100%; height: min(65vh, 620px); min-height: 380px; border: 1px solid var(--line); border-radius: 9px; }
+    .map-count { color: var(--muted); font-size: 10px; font-weight: 600; }
+    .map-toolbar { display: grid; grid-template-columns: auto minmax(0, 320px); align-items: center; gap: 9px; margin-bottom: 12px; }
+    .map-toolbar label { color: #647087; font-size: 10px; font-weight: 700; }
+    .map-toolbar select {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--navy);
+      background: #fff;
+      font: inherit;
+      font-size: 11px;
+    }
+    .primary-button {
+      min-height: 38px;
+      padding: 0 15px;
+      border: 0;
+      border-radius: 7px;
+      color: #fff;
+      background: var(--blue);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .primary-button:hover { background: #bf001f; }
+    .logout-button {
+      height: 36px;
+      padding: 0 13px;
+      border: 1px solid #ffd5dc;
+      border-radius: 8px;
+      color: var(--blue);
+      background: #fff;
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .logout-button:hover { background: #fff0f2; }
+    .table-wrap { overflow-x: auto; }
+    .empty-row td { padding: 22px 8px; color: var(--muted); text-align: center; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric {
+      min-height: 128px;
+      padding: 17px 18px 14px;
+    }
+
+    .metric-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .metric-label {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .metric-icon {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 7px;
+    }
+
+    .metric-icon svg { width: 15px; height: 15px; }
+    .blue-bg { color: var(--blue); background: #fff0f2; }
+    .cyan-bg { color: #ed4960; background: #fff1f3; }
+    .green-bg { color: var(--green); background: #eaf8f1; }
+    .orange-bg { color: var(--orange); background: #fff4e7; }
+
+    .metric-value {
+      display: flex;
+      align-items: baseline;
+      gap: 5px;
+      font-size: 25px;
+      font-weight: 800;
+      letter-spacing: -.7px;
+    }
+
+    .metric-value small { color: var(--muted); font-size: 11px; font-weight: 700; }
+
+    .metric-foot {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 9px;
+      color: #9aa4b5;
+      font-size: 10px;
+    }
+
+    .trend-up { color: var(--green); font-weight: 800; }
+    .trend-down { color: var(--red); font-weight: 800; }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(260px, .75fr);
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .panel { padding: 18px; }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 13px;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 13px;
+      letter-spacing: -.1px;
+    }
+
+    .panel-header span {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .chart-wrap { height: 214px; position: relative; }
+    .chart-wrap svg { width: 100%; height: 100%; display: block; }
+    .ulp-chart-wrap { height: 238px; overflow-x: auto; overflow-y: hidden; }
+    .ulp-chart-wrap svg { min-width: 720px; }
+
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 18px;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 9px;
+    }
+
+    .legend span { display: flex; align-items: center; gap: 5px; }
+    .legend i { width: 7px; height: 7px; border-radius: 50%; }
+
+    .load-content {
+      display: grid;
+      grid-template-columns: 138px minmax(0, 1fr);
+      align-items: center;
+      min-height: 226px;
+    }
+
+    .gauge {
+      position: relative;
+      width: 138px;
+      height: 138px;
+      display: grid;
+      place-items: center;
+    }
+
+    .gauge svg { width: 138px; height: 138px; transform: rotate(-90deg); }
+    .gauge-bg { fill: none; stroke: #edf1f7; stroke-width: 10; }
+    .gauge-value {
+      fill: none;
+      stroke: var(--blue);
+      stroke-width: 10;
+      stroke-linecap: round;
+      stroke-dasharray: 251 314;
+    }
+
+    .gauge-text { position: absolute; text-align: center; }
+    .gauge-text strong { display: block; font-size: 26px; letter-spacing: -1px; }
+    .gauge-text span { color: var(--muted); font-size: 9px; }
+
+    .load-details { display: grid; gap: 12px; }
+    .load-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .load-row label { color: var(--muted); font-size: 10px; }
+    .load-row strong { font-size: 11px; }
+    .load-bar { grid-column: 1 / -1; height: 5px; overflow: hidden; border-radius: 10px; background: #edf1f7; }
+    .load-bar i { display: block; height: 100%; border-radius: 10px; }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(260px, .75fr);
+      gap: 14px;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 11px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+    th { color: #a0a9b8; font-size: 9px; text-transform: uppercase; letter-spacing: .4px; }
+    td { font-size: 11px; }
+    td strong { font-size: 11px; }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 7px;
+      border-radius: 20px;
+      font-size: 9px;
+      font-weight: 800;
+    }
+
+    .normal { color: #26965e; background: #eaf7f0; }
+    .warning { color: #bb7b22; background: #fff3df; }
+
+    .phase-list { display: grid; gap: 12px; }
+
+    .phase-row {
+      display: grid;
+      grid-template-columns: 38px 1fr 44px;
+      align-items: center;
+      gap: 9px;
+      font-size: 10px;
+    }
+
+    .phase-row strong { font-size: 11px; }
+    .phase-row span:last-child { text-align: right; color: var(--muted); }
+
+    .phase-bar { height: 7px; overflow: hidden; border-radius: 10px; background: #edf1f7; }
+    .phase-bar i { display: block; height: 100%; border-radius: 10px; }
+
+    @media (max-width: 1100px) {
+      .cards { grid-template-columns: repeat(2, 1fr); }
+      .content-grid, .bottom-grid { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 760px) {
+      .app { grid-template-columns: 68px minmax(0, 1fr); }
+      .sidebar { padding: 20px 10px; }
+      .brand { justify-content: center; margin: 0 0 28px; }
+      .brand-name, .nav-label, .nav a span, .profile div { display: none; }
+      .brand-logo { width: 42px; }
+      .nav a { justify-content: center; padding: 0; }
+      .profile { justify-content: center; padding: 12px 0 0; }
+      main { padding: 20px 16px; }
+      .topbar { align-items: flex-start; }
+      .cards { grid-template-columns: 1fr 1fr; }
+      .login-card { padding: 26px 22px; }
+    }
+
+    @media (max-width: 520px) {
+      .cards { grid-template-columns: 1fr; }
+      .form-grid { grid-template-columns: 1fr; }
+      .form-footer { align-items: stretch; flex-direction: column; }
+      .load-content { grid-template-columns: 1fr; }
+      .gauge { margin: 0 auto; }
+      .map-canvas { height: 55vh; min-height: 340px; }
+      .map-toolbar { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <section class="login-screen" id="login-screen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-logo-block">
+          <img src="pln-logo.svg" alt="Logo PLN">
+          <span>PLN UP3 KUDUS</span>
+        </div>
+        <strong>Trafo Monitor</strong>
+      </div>
+      <p class="login-eyebrow">MONITORING PENGUKURAN TRAFO</p>
+      <h1>Masuk ke dashboard</h1>
+      <p class="login-description">Pilih ULP dan masukkan kata sandi untuk melanjutkan.</p>
+      <form class="login-form" id="login-form">
+        <div class="field">
+          <label for="login-ulp">ULP</label>
+          <select id="login-ulp" name="ulp" required>
+            <option>Kudus Kota</option>
+            <option>Bangsri</option>
+            <option>Jepara</option>
+            <option>Pati</option>
+            <option>Juwana</option>
+            <option>Rembang</option>
+            <option>Blora</option>
+            <option>Cepu</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="login-password">Kata sandi</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <p class="login-error" id="login-error" role="alert" hidden>Kata sandi salah. Silakan coba lagi.</p>
+        <button class="primary-button login-button" type="submit">Masuk</button>
+      </form>
+      <p class="login-disclaimer">Kata sandi demo untuk semua ULP: <strong>123</strong>. Login ini hanya simulasi latihan dan tidak aman untuk penggunaan produksi.</p>
+    </div>
+  </section>
+
+  <div class="app" id="dashboard-app" hidden>
+    <aside class="sidebar">
+      <div class="brand">
+        <!-- PLN logo source: Wikimedia Commons, Logo PLN.svg (public domain; trademark restrictions may apply). -->
+        <div class="brand-mark">
+          <img class="brand-logo" src="pln-logo.svg" alt="Logo PLN">
+          <span class="brand-location">PLN UP3 KUDUS</span>
+        </div>
+        <span class="brand-name">Trafo Monitor</span>
+      </div>
+
+      <p class="nav-label">Menu Utama</p>
+      <nav class="nav">
+        <a class="active" href="#dashboard" aria-label="Dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+          <span>Dashboard</span>
+        </a>
+        <a href="#pengukuran-trafo" aria-label="Pengukuran">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V9m5 10V5m5 14v-7m5 7V3"/></svg>
+          <span>Pengukuran</span>
+        </a>
+        <a href="#rekap" aria-label="Rekap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3h8l4 4v14H5V3h2z"/><path d="M14 3v5h5M8 12h8M8 16h8"/></svg>
+          <span>Rekap</span>
+        </a>
+        <a href="#peta-geospasial" aria-label="Peta Geospasial">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+          <span>Peta Geospasial</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="profile">
+          <div class="avatar" id="profile-avatar">ULP</div>
+          <div>
+            <strong id="profile-name">ULP Kudus Kota</strong>
+            <span>Petugas ULP</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Dashboard</h1>
+          <p>Data simulasi pengukuran trafo • 8 ULP</p>
+        </div>
+        <div class="actions">
+          <div class="device-toggle" role="group" aria-label="Pilih tampilan perangkat">
+            <button type="button" data-device-view="desktop" aria-pressed="true" aria-label="Tampilan PC">PC</button>
+            <button type="button" data-device-view="phone" aria-pressed="false" aria-label="Tampilan HP">HP</button>
+          </div>
+          <button class="logout-button" id="logout-button" type="button">Keluar</button>
+        </div>
+      </header>
+
+      <section class="measurement-form-card card main-view" id="pengukuran-trafo">
+          <form id="measurement-form" class="measurement-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="input-ulp">ULP</label>
+                <select id="input-ulp" name="ulp" required>
+                  <option>Kudus Kota</option>
+                  <option>Bangsri</option>
+                  <option>Jepara</option>
+                  <option>Pati</option>
+                  <option>Juwana</option>
+                  <option>Rembang</option>
+                  <option>Blora</option>
+                  <option>Cepu</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="input-trafo">Nama / Lokasi Trafo</label>
+                <input id="input-trafo" name="trafo" type="text" required>
+              </div>
+              <div class="field">
+                <label for="input-latitude">Latitude</label>
+                <input id="input-latitude" name="latitude" type="number" min="-90" max="90" step="any" required>
+              </div>
+              <div class="field">
+                <label for="input-longitude">Longitude</label>
+                <input id="input-longitude" name="longitude" type="number" min="-180" max="180" step="any" required>
+              </div>
+              <div class="field">
+                <label>Tag lokasi trafo</label>
+                <button class="location-button" id="get-location-button" type="button">Ambil lokasi GPS</button>
+                <p class="form-note location-status" id="location-status" role="status" aria-live="polite">Atau isi latitude dan longitude secara manual.</p>
+              </div>
+              <div class="field">
+                <label for="input-brand">Merek Trafo</label>
+                <input id="input-brand" name="brand" type="text" required>
+              </div>
+              <div class="field">
+                <label for="input-serial">Nomor Seri</label>
+                <input id="input-serial" name="serial" type="text" required>
+              </div>
+              <div class="field">
+                <label for="input-capacity">Kapasitas Trafo (kVA)</label>
+                <select id="input-capacity" name="capacity" required>
+                  <option value="" selected disabled>Pilih kapasitas</option>
+                  <option value="25">25 kVA</option>
+                  <option value="50">50 kVA</option>
+                  <option value="100">100 kVA</option>
+                  <option value="160">160 kVA</option>
+                  <option value="200">200 kVA</option>
+                  <option value="250">250 kVA</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="input-phase">Jumlah Fasa</label>
+                <select id="input-phase" name="phase" required>
+                  <option value="3">3 Fasa</option>
+                  <option value="1">1 Fasa</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="input-time">Tanggal dan waktu pengukuran</label>
+                <input id="input-time" name="time" type="datetime-local" required>
+              </div>
+              <div class="field">
+                <label for="input-voltage">Tegangan sekunder (V)</label>
+                <input id="input-voltage" name="voltage" type="number" min="0" step="1" required>
+              </div>
+              <div class="field">
+                <label for="input-current-r">Arus R (A)</label>
+                <input id="input-current-r" name="currentR" data-phase-current type="number" min="0" step="1">
+              </div>
+              <div class="field">
+                <label for="input-current-s">Arus S (A)</label>
+                <input id="input-current-s" name="currentS" data-phase-current type="number" min="0" step="1">
+              </div>
+              <div class="field">
+                <label for="input-current-t">Arus T (A)</label>
+                <input id="input-current-t" name="currentT" data-phase-current type="number" min="0" step="1">
+              </div>
+              <div class="field" id="single-phase-current-field" hidden>
+                <label for="input-current-x1">Arus X1 (A)</label>
+                <input id="input-current-x1" name="currentX1" type="number" min="0" step="1" disabled>
+              </div>
+              <div class="field" id="single-phase-current-x2-field" hidden>
+                <label for="input-current-x2">Arus X2 (A)</label>
+                <input id="input-current-x2" name="currentX2" type="number" min="0" step="1" disabled>
+              </div>
+              <div class="field">
+                <label for="input-load">Beban trafo (kVA)</label>
+                <input id="input-load" name="load" type="number" min="0" step="0.1" required>
+              </div>
+              <div class="field">
+                <label for="input-temperature">Suhu oli (°C)</label>
+                <input id="input-temperature" name="temperature" type="number" min="-50" step="0.1" required>
+              </div>
+              <div class="field">
+                <label for="input-photo">Foto trafo (opsional)</label>
+                <input id="input-photo" name="photo" type="file" accept="image/*" capture="environment">
+                <p class="form-note">Di HP, pilih kamera untuk mengambil foto trafo.</p>
+                <div class="photo-preview" id="photo-preview" hidden>
+                  <img id="photo-preview-image" alt="Pratinjau foto trafo">
+                  <button class="remove-photo-button" id="remove-photo-button" type="button">Hapus foto</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-footer">
+              <p class="form-note">Prototipe latihan: data yang ditambahkan hanya tampil selama halaman ini terbuka.</p>
+              <p class="form-note" id="save-message" role="status" hidden></p>
+              <button class="primary-button" type="submit">Simpan Pengukuran</button>
+            </div>
+          </form>
+      </section>
+
+      <section class="main-view" id="dashboard" hidden>
+      <section class="cards">
+        <article class="card metric">
+          <div class="metric-head">
+            <span class="metric-label">Tegangan Sekunder</span>
+            <span class="metric-icon blue-bg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 6 13h6l-1 9 7-12h-6z"/></svg>
+            </span>
+          </div>
+          <div class="metric-value"><span id="voltage-value">400</span> <small>V</small></div>
+          <div class="metric-foot"><span class="trend-up">↑ 1.2%</span><span>vs. kemarin</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="metric-head">
+            <span class="metric-label">Arus Sekunder</span>
+            <span class="metric-icon cyan-bg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l2-5 4 10 3-7 2 2h3"/></svg>
+            </span>
+          </div>
+          <div class="metric-value"><span id="current-value">289</span> <small>A</small></div>
+          <div class="metric-foot"><span class="trend-down">↓ 0.8%</span><span>vs. kemarin</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="metric-head">
+            <span class="metric-label">Beban Trafo</span>
+            <span class="metric-icon green-bg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/></svg>
+            </span>
+          </div>
+          <div class="metric-value"><span id="power-value">200</span> <small>kVA</small></div>
+          <div class="metric-foot"><span class="trend-up">↑ 2.4%</span><span>vs. kemarin</span></div>
+        </article>
+
+        <article class="card metric">
+          <div class="metric-head">
+            <span class="metric-label">Suhu Oli</span>
+            <span class="metric-icon orange-bg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>
+            </span>
+          </div>
+          <div class="metric-value"><span id="temperature-value">68.5</span> <small>°C</small></div>
+          <div class="metric-foot"><span class="trend-up">↑ 3.1%</span><span>vs. kemarin</span></div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="card panel">
+          <div class="panel-header">
+            <h2>Grafik Beban Harian</h2>
+            <span id="chart-location">Kudus Kota • contoh 24 jam</span>
+          </div>
+          <div class="chart-wrap">
+            <svg viewBox="0 0 700 220" role="img" aria-label="Grafik beban harian">
+              <g stroke="#edf1f7" stroke-width="1">
+                <line x1="42" y1="20" x2="680" y2="20"/><line x1="42" y1="65" x2="680" y2="65"/>
+                <line x1="42" y1="110" x2="680" y2="110"/><line x1="42" y1="155" x2="680" y2="155"/>
+                <line x1="42" y1="200" x2="680" y2="200"/>
+              </g>
+              <g fill="#a8b1c0" font-size="9">
+                <text x="8" y="24">600 kVA</text><text x="8" y="69">450 kVA</text>
+                <text x="8" y="114">300 kVA</text><text x="8" y="159">150 kVA</text><text x="24" y="204">0</text>
+                <text x="39" y="218">00:00</text><text x="145" y="218">04:00</text><text x="252" y="218">08:00</text>
+                <text x="358" y="218">12:00</text><text x="465" y="218">16:00</text><text x="572" y="218">20:00</text>
+                <text x="661" y="218">24:00</text>
+              </g>
+              <path d="M42 160 C85 155, 105 142, 145 148 S205 125, 252 132 S305 113, 358 118 S420 94, 465 102 S530 81, 572 88 S628 105, 680 96" fill="none" stroke="var(--blue)" stroke-width="3"/>
+              <path d="M42 160 C85 155, 105 142, 145 148 S205 125, 252 132 S305 113, 358 118 S420 94, 465 102 S530 81, 572 88 S628 105, 680 96 L680 200 L42 200Z" fill="var(--blue)" opacity=".07"/>
+              <path d="M42 178 C95 170, 110 168, 145 172 S205 150, 252 155 S305 145, 358 148 S420 127, 465 134 S530 117, 572 122 S628 134, 680 128" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-dasharray="5 5"/>
+              <line x1="252" y1="20" x2="252" y2="200" stroke="#aeb8c8" stroke-width="1" stroke-dasharray="3 5"/>
+              <circle cx="252" cy="132" r="4" fill="#fff" stroke="var(--blue)" stroke-width="3"/>
+            </svg>
+          </div>
+          <div class="legend">
+            <span><i style="background:var(--blue)"></i>Beban Trafo</span>
+            <span><i style="background:var(--cyan)"></i>Rata-rata Beban</span>
+          </div>
+        </article>
+
+        <article class="card panel">
+          <div class="panel-header">
+            <h2>Beban Trafo</h2>
+            <span>Contoh kapasitas 250 kVA</span>
+          </div>
+          <div class="load-content">
+            <div class="gauge">
+              <svg viewBox="0 0 120 120">
+                <circle class="gauge-bg" cx="60" cy="60" r="50"/>
+                <circle class="gauge-value" cx="60" cy="60" r="50"/>
+              </svg>
+              <div class="gauge-text"><strong id="load-percent">80%</strong><span>Beban terpasang</span></div>
+            </div>
+            <div class="load-details">
+              <div class="load-row">
+                <label>Nominal</label><strong>250 kVA</strong>
+                <div class="load-bar"><i style="width:100%;background:#dfe6ef"></i></div>
+              </div>
+              <div class="load-row">
+                <label>Beban saat ini</label><strong id="load-value">200 kVA</strong>
+                <div class="load-bar"><i id="load-bar-value" style="width:80%;background:var(--blue)"></i></div>
+              </div>
+              <div class="load-row">
+                <label>Cadangan</label><strong id="reserve-value">50 kVA</strong>
+                <div class="load-bar"><i id="reserve-bar-value" style="width:20%;background:var(--cyan)"></i></div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <article class="card panel">
+        <div class="panel-header">
+          <h2>Beban Trafo per ULP</h2>
+          <span>Data simulasi • kapasitas contoh 250 kVA</span>
+        </div>
+        <div class="chart-wrap ulp-chart-wrap">
+          <svg viewBox="0 0 800 240" role="img" aria-label="Grafik batang beban trafo untuk delapan ULP">
+            <g stroke="#edf1f7" stroke-width="1">
+              <line x1="55" y1="28" x2="790" y2="28"/>
+              <line x1="55" y1="59" x2="790" y2="59"/>
+              <line x1="55" y1="90" x2="790" y2="90"/>
+              <line x1="55" y1="121" x2="790" y2="121"/>
+              <line x1="55" y1="152" x2="790" y2="152"/>
+              <line x1="55" y1="183" x2="790" y2="183"/>
+            </g>
+            <g fill="#8b95a7" font-size="9" text-anchor="end">
+              <text x="48" y="31">250</text>
+              <text x="48" y="62">200</text>
+              <text x="48" y="93">150</text>
+              <text x="48" y="124">100</text>
+              <text x="48" y="155">50</text>
+              <text x="48" y="186">0</text>
+            </g>
+            <g fill="var(--blue)">
+              <rect x="68" y="59" width="46" height="124" rx="5"/>
+              <rect x="162" y="71" width="46" height="112" rx="5" opacity=".82"/>
+              <rect x="256" y="65" width="46" height="118" rx="5"/>
+              <rect x="350" y="52" width="46" height="131" rx="5" opacity=".82"/>
+              <rect x="444" y="68" width="46" height="115" rx="5"/>
+              <rect x="538" y="62" width="46" height="121" rx="5" opacity=".82"/>
+              <rect x="632" y="74" width="46" height="109" rx="5"/>
+              <rect x="726" y="56" width="46" height="127" rx="5" opacity=".82"/>
+            </g>
+            <g fill="#18233a" font-size="9" font-weight="700" text-anchor="middle">
+              <text x="91" y="52">200</text>
+              <text x="185" y="64">180</text>
+              <text x="279" y="58">190</text>
+              <text x="373" y="45">210</text>
+              <text x="467" y="61">185</text>
+              <text x="561" y="55">195</text>
+              <text x="655" y="67">175</text>
+              <text x="749" y="49">205</text>
+            </g>
+            <g fill="#7a8599" font-size="9" text-anchor="middle">
+              <text x="91" y="201">Kudus</text><text x="91" y="213">Kota</text>
+              <text x="185" y="207">Bangsri</text>
+              <text x="279" y="207">Jepara</text>
+              <text x="373" y="207">Pati</text>
+              <text x="467" y="207">Juwana</text>
+              <text x="561" y="207">Rembang</text>
+              <text x="655" y="207">Blora</text>
+              <text x="749" y="207">Cepu</text>
+            </g>
+            <text x="12" y="16" fill="#8b95a7" font-size="9">Beban (kVA)</text>
+          </svg>
+        </div>
+      </article>
+
+      </section>
+
+      <section class="card panel main-view" id="rekap" hidden>
+        <div class="panel-header">
+          <h2>Data Pengukuran Tersimpan</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tanggal &amp; Waktu</th><th>ULP</th><th>Koordinat</th><th>Nama / Lokasi Trafo</th><th>Merek</th><th>Nomor Seri</th><th>Fasa</th><th>Kapasitas (kVA)</th><th>Tegangan Sekunder (V)</th><th>Arus R/S/T atau X1/X2 (A)</th><th>Beban (kVA)</th><th>Suhu Oli (°C)</th><th>Foto Trafo</th></tr>
+            </thead>
+            <tbody id="measurements-body">
+              <tr class="empty-row" id="empty-measurements"><td colspan="13">Belum ada data pengukuran. Tambahkan melalui menu Pengukuran.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card panel main-view" id="peta-geospasial" hidden>
+        <div class="panel-header">
+          <h2>Peta Geospasial Trafo</h2>
+          <span class="map-count" id="map-count">0 lokasi ditandai</span>
+        </div>
+        <p class="map-notice">Peta menggunakan OpenStreetMap online. Penyedia peta dapat melihat area yang sedang dibuka. Lokasi trafo hanya ditambahkan sebagai penanda di browser ini.</p>
+        <div class="map-toolbar">
+          <label for="ulp-filter">Filter ULP</label>
+          <select id="ulp-filter">
+            <option value="">Semua ULP</option>
+            <option value="Kudus Kota">Kudus Kota</option>
+            <option value="Bangsri">Bangsri</option>
+            <option value="Jepara">Jepara</option>
+            <option value="Pati">Pati</option>
+            <option value="Juwana">Juwana</option>
+            <option value="Rembang">Rembang</option>
+            <option value="Blora">Blora</option>
+            <option value="Cepu">Cepu</option>
+          </select>
+        </div>
+        <div id="transformer-map" class="map-canvas" role="application" aria-label="Peta lokasi trafo"></div>
+        <p class="form-note location-status" id="map-status" role="status" aria-live="polite">Lokasi trafo yang disimpan akan ditampilkan di peta.</p>
+      </section>
+    </main>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const ulpExamples = {
+      "Kudus Kota": { voltage: 400, temperature: 68.5, load: 80 },
+      "Bangsri": { voltage: 398, temperature: 64.8, load: 72 },
+      "Jepara": { voltage: 402, temperature: 66.2, load: 76 },
+      "Pati": { voltage: 399, temperature: 70.1, load: 84 },
+      "Juwana": { voltage: 397, temperature: 65.7, load: 74 },
+      "Rembang": { voltage: 401, temperature: 67.4, load: 78 },
+      "Blora": { voltage: 398, temperature: 63.9, load: 70 },
+      "Cepu": { voltage: 400, temperature: 69.2, load: 82 }
+    };
+
+    const transformerLocations = [];
+    const mapCount = document.getElementById("map-count");
+    const mapStatus = document.getElementById("map-status");
+    const ulpFilter = document.getElementById("ulp-filter");
+    let transformerMap = null;
+    let transformerMarkerLayer = null;
+    const updateMapMarkers = () => {
+      const selectedUlp = ulpFilter.value;
+      const visibleLocations = selectedUlp
+        ? transformerLocations.filter((location) => location.ulp === selectedUlp)
+        : transformerLocations;
+      mapCount.textContent = selectedUlp
+        ? `${visibleLocations.length} trafo • ${selectedUlp}`
+        : `${transformerLocations.length} lokasi • Semua ULP`;
+      if (!transformerMap) return;
+
+      transformerMarkerLayer.clearLayers();
+      if (visibleLocations.length === 0) {
+        transformerMap.setView([-6.82, 110.85], 9);
+        mapStatus.textContent = transformerLocations.length === 0
+          ? "Belum ada data koordinat. Tambahkan lokasi melalui menu Pengukuran."
+          : `Belum ada data koordinat untuk ULP ${selectedUlp}.`;
+        return;
+      }
+
+      const markerPositions = visibleLocations.map((location) => {
+        const marker = window.L.marker([location.latitude, location.longitude]);
+        const popup = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = `${location.trafo} — ULP ${location.ulp}`;
+        const coordinates = document.createElement("p");
+        coordinates.textContent = `${location.latitude.toFixed(6)}, ${location.longitude.toFixed(6)}`;
+        popup.append(name, coordinates);
+        marker.bindPopup(popup).addTo(transformerMarkerLayer);
+        return [location.latitude, location.longitude];
+      });
+
+      if (markerPositions.length === 1) {
+        transformerMap.setView(markerPositions[0], 14);
+      } else {
+        transformerMap.fitBounds(window.L.latLngBounds(markerPositions), {
+          padding: [28, 28],
+          maxZoom: 13
+        });
+      }
+      mapStatus.textContent = selectedUlp
+        ? `${visibleLocations.length} lokasi trafo ULP ${selectedUlp} tampil di peta.`
+        : `${transformerLocations.length} lokasi trafo tampil di peta.`;
+    };
+
+    ulpFilter.addEventListener("change", updateMapMarkers);
+
+    const initializeTransformerMap = () => {
+      if (!window.L) {
+        mapStatus.textContent = "Peta tidak dapat dimuat. Periksa koneksi internet lalu buka menu ini kembali.";
+        return;
+      }
+      if (!transformerMap) {
+        transformerMap = window.L.map("transformer-map").setView([-6.82, 110.85], 9);
+        const tileLayer = window.L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        });
+        tileLayer.on("tileerror", () => {
+          mapStatus.textContent = "Peta dasar gagal dimuat. Periksa koneksi internet.";
+        });
+        tileLayer.addTo(transformerMap);
+        transformerMarkerLayer = window.L.layerGroup().addTo(transformerMap);
+      }
+      updateMapMarkers();
+      window.setTimeout(() => transformerMap.invalidateSize(), 0);
+    };
+
+    const inputUlp = document.getElementById("input-ulp");
+    const updateUlpDashboard = () => {
+      const location = inputUlp.value;
+      const example = ulpExamples[location];
+      const capacityKva = 250;
+      const loadKva = Math.round(capacityKva * example.load / 100);
+      const reserveKva = capacityKva - loadKva;
+      const currentA = Math.round(loadKva * 1000 / (Math.sqrt(3) * example.voltage));
+
+      document.getElementById("voltage-value").textContent = example.voltage;
+      document.getElementById("current-value").textContent = currentA;
+      document.getElementById("power-value").textContent = loadKva;
+      document.getElementById("temperature-value").textContent = example.temperature.toFixed(1);
+      document.getElementById("chart-location").textContent = `${location} • contoh 24 jam`;
+      document.getElementById("load-percent").textContent = `${example.load}%`;
+      document.getElementById("load-value").textContent = `${loadKva} kVA`;
+      document.getElementById("reserve-value").textContent = `${reserveKva} kVA`;
+      document.getElementById("load-bar-value").style.width = `${example.load}%`;
+      document.getElementById("reserve-bar-value").style.width = `${100 - example.load}%`;
+      document.querySelector(".gauge-value").style.strokeDasharray = `${314 * example.load / 100} 314`;
+    };
+
+    inputUlp.addEventListener("change", updateUlpDashboard);
+    updateUlpDashboard();
+    const phaseSelect = document.getElementById("input-phase");
+    const phaseCurrentInputs = document.querySelectorAll("[data-phase-current]");
+    const phaseCurrentFields = Array.from(phaseCurrentInputs, (input) => input.closest(".field"));
+    const singlePhaseCurrentFields = [
+      document.getElementById("single-phase-current-field"),
+      document.getElementById("single-phase-current-x2-field")
+    ];
+    const singlePhaseCurrentInputs = [
+      document.getElementById("input-current-x1"),
+      document.getElementById("input-current-x2")
+    ];
+    const updatePhaseInputs = () => {
+      const isThreePhase = phaseSelect.value === "3";
+      phaseCurrentInputs.forEach((input, index) => {
+        phaseCurrentFields[index].hidden = !isThreePhase;
+        input.required = isThreePhase;
+        input.disabled = !isThreePhase;
+      });
+      singlePhaseCurrentFields.forEach((field, index) => {
+        field.hidden = isThreePhase;
+        singlePhaseCurrentInputs[index].required = !isThreePhase;
+        singlePhaseCurrentInputs[index].disabled = isThreePhase;
+      });
+    };
+
+    phaseSelect.addEventListener("change", updatePhaseInputs);
+    updatePhaseInputs();
+
+    const latitudeInput = document.getElementById("input-latitude");
+    const longitudeInput = document.getElementById("input-longitude");
+    const locationStatus = document.getElementById("location-status");
+    document.getElementById("get-location-button").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        locationStatus.textContent = "Perangkat tidak mendukung GPS browser. Isi koordinat secara manual.";
+        return;
+      }
+      locationStatus.textContent = "Meminta izin dan membaca lokasi GPS...";
+      navigator.geolocation.getCurrentPosition((position) => {
+        latitudeInput.value = position.coords.latitude.toFixed(6);
+        longitudeInput.value = position.coords.longitude.toFixed(6);
+        locationStatus.textContent = "Lokasi GPS berhasil diambil.";
+      }, (error) => {
+        const errorMessages = {
+          1: "Izin lokasi ditolak. Izinkan akses lokasi atau isi koordinat manual.",
+          2: "Lokasi tidak tersedia. Coba lagi atau isi koordinat manual.",
+          3: "Waktu permintaan lokasi habis. Coba lagi atau isi koordinat manual."
+        };
+        locationStatus.textContent = errorMessages[error.code] || "Lokasi gagal diambil. Isi koordinat secara manual.";
+      }, { enableHighAccuracy: true, timeout: 15000 });
+    });
+
+    const photoInput = document.getElementById("input-photo");
+    const photoPreview = document.getElementById("photo-preview");
+    const photoPreviewImage = document.getElementById("photo-preview-image");
+    let selectedPhotoUrl = "";
+    const updatePhotoPreview = () => {
+      if (selectedPhotoUrl) URL.revokeObjectURL(selectedPhotoUrl);
+      const photo = photoInput.files[0];
+      selectedPhotoUrl = "";
+      if (!photo) {
+        photoPreviewImage.removeAttribute("src");
+        photoPreview.hidden = true;
+        return;
+      }
+      selectedPhotoUrl = URL.createObjectURL(photo);
+      photoPreviewImage.src = selectedPhotoUrl;
+      photoPreview.hidden = false;
+    };
+    photoInput.addEventListener("change", updatePhotoPreview);
+
+    document.getElementById("remove-photo-button").addEventListener("click", () => {
+      photoInput.value = "";
+      updatePhotoPreview();
+    });
+
+    document.getElementById("measurement-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const values = new FormData(form);
+      const row = document.createElement("tr");
+      const savedPhotoUrl = selectedPhotoUrl;
+      const formattedTime = new Date(values.get("time")).toLocaleString("id-ID");
+      const phase = values.get("phase");
+      const phaseCurrent = phase === "3"
+        ? `R: ${values.get("currentR")} A · S: ${values.get("currentS")} A · T: ${values.get("currentT")} A`
+        : `X1: ${values.get("currentX1")} A · X2: ${values.get("currentX2")} A`;
+      const latitude = Number(values.get("latitude"));
+      const longitude = Number(values.get("longitude"));
+      const cells = [
+        formattedTime,
+        values.get("ulp"),
+        `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`,
+        values.get("trafo"),
+        values.get("brand"),
+        values.get("serial"),
+        `${phase} Fasa`,
+        `${Number(values.get("capacity")).toFixed(0)} kVA`,
+        `${Number(values.get("voltage")).toFixed(0)} V`,
+        phaseCurrent,
+        `${Number(values.get("load")).toFixed(1)} kVA`,
+        `${Number(values.get("temperature")).toFixed(1)} °C`
+      ];
+
+      const emptyRow = document.getElementById("empty-measurements");
+      if (emptyRow) emptyRow.remove();
+      cells.forEach((value) => {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+      const photoCell = document.createElement("td");
+      if (savedPhotoUrl) {
+        const photoLink = document.createElement("a");
+        photoLink.href = savedPhotoUrl;
+        photoLink.target = "_blank";
+        photoLink.rel = "noopener";
+        photoLink.setAttribute("aria-label", `Lihat foto trafo ${values.get("trafo")}`);
+        const photoImage = document.createElement("img");
+        photoImage.className = "measurement-photo-thumb";
+        photoImage.src = savedPhotoUrl;
+        photoImage.alt = `Foto trafo ${values.get("trafo")}`;
+        photoLink.appendChild(photoImage);
+        photoCell.appendChild(photoLink);
+      } else {
+        photoCell.textContent = "—";
+      }
+      row.appendChild(photoCell);
+      document.getElementById("measurements-body").prepend(row);
+      const transformerLocation = {
+        trafo: values.get("trafo"),
+        ulp: values.get("ulp"),
+        latitude,
+        longitude
+      };
+      transformerLocations.unshift(transformerLocation);
+      updateMapMarkers();
+      inputUlp.value = values.get("ulp");
+      updateUlpDashboard();
+      const saveMessage = document.getElementById("save-message");
+      saveMessage.textContent = "Data berhasil disimpan dan tersedia di menu Rekap.";
+      saveMessage.hidden = false;
+      form.reset();
+      selectedPhotoUrl = "";
+      photoPreviewImage.removeAttribute("src");
+      photoPreview.hidden = true;
+      locationStatus.textContent = "Atau isi latitude dan longitude secara manual.";
+      inputUlp.value = values.get("ulp");
+      updatePhaseInputs();
+    });
+
+    const mainViews = document.querySelectorAll(".main-view");
+    const navLinks = document.querySelectorAll(".nav a");
+    const showView = (viewId) => {
+      const selectedView = document.getElementById(viewId);
+      if (!selectedView || !selectedView.classList.contains("main-view")) return;
+
+      mainViews.forEach((view) => {
+        view.hidden = view !== selectedView;
+      });
+      const title = viewTitles[viewId] || "Dashboard";
+      document.getElementById("page-title").textContent = title;
+      document.title = `Trafo Monitor - ${title}`;
+      navLinks.forEach((link) => {
+        const isSelected = link.getAttribute("href") === `#${viewId}`;
+        link.classList.toggle("active", isSelected);
+        if (isSelected) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+      if (viewId === "peta-geospasial") initializeTransformerMap();
+    };
+
+    navLinks.forEach((link) => {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        const viewId = link.getAttribute("href").slice(1);
+        showView(viewId);
+        history.replaceState(null, "", `#${viewId}`);
+      });
+    });
+
+    const viewTitles = {
+      dashboard: "Dashboard",
+      "pengukuran-trafo": "Data Pengukuran",
+      rekap: "Rekap Pengukuran",
+      "peta-geospasial": "Peta Geospasial"
+    };
+    const initialView = location.hash.slice(1);
+    showView(document.getElementById(initialView)?.classList.contains("main-view") ? initialView : "dashboard");
+
+    const loginForm = document.getElementById("login-form");
+    const loginScreen = document.getElementById("login-screen");
+    const dashboardApp = document.getElementById("dashboard-app");
+    const deviceViewButtons = document.querySelectorAll("[data-device-view]");
+    const loginPassword = document.getElementById("login-password");
+    const loginError = document.getElementById("login-error");
+    const loginUlp = document.getElementById("login-ulp");
+
+    deviceViewButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const isPhoneView = button.dataset.deviceView === "phone";
+        dashboardApp.classList.toggle("phone-preview", isPhoneView);
+        deviceViewButtons.forEach((viewButton) => {
+          viewButton.setAttribute("aria-pressed", String(viewButton === button));
+        });
+      });
+    });
+
+    loginForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (loginPassword.value !== "123") {
+        loginError.hidden = false;
+        loginPassword.focus();
+        return;
+      }
+
+      const selectedUlp = loginUlp.value;
+      inputUlp.value = selectedUlp;
+      updateUlpDashboard();
+      document.getElementById("profile-name").textContent = `ULP ${selectedUlp}`;
+      document.getElementById("profile-avatar").textContent = selectedUlp
+        .split(" ")
+        .map((word) => word[0])
+        .join("")
+        .toUpperCase();
+      loginError.hidden = true;
+      loginScreen.hidden = true;
+      dashboardApp.hidden = false;
+      showView("dashboard");
+      history.replaceState(null, "", "#dashboard");
+    });
+
+    document.getElementById("logout-button").addEventListener("click", () => {
+      dashboardApp.hidden = true;
+      loginScreen.hidden = false;
+      loginForm.reset();
+      loginUlp.value = inputUlp.value;
+      loginPassword.value = "";
+      loginError.hidden = true;
+    });
+  </script>
+</body>
+</html>
